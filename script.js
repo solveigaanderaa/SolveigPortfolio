@@ -149,7 +149,53 @@ document.addEventListener('click', (event) => {
     ]
   };
 
-  document.querySelectorAll('.p-gallery').forEach((gallery) => {
+  document.querySelectorAll('.p-carousel').forEach((carousel) => {
+    const track = carousel.querySelector('.p-carousel-track');
+    const slides = [...track.querySelectorAll('.p-slide')];
+    const prev = carousel.querySelector('.p-carousel-btn[data-dir="-1"]');
+    const next = carousel.querySelector('.p-carousel-btn[data-dir="1"]');
+    const count = carousel.querySelector('.p-carousel-count');
+    const pad = (n) => String(n).padStart(2, '0');
+
+    function currentIndex() {
+      const left = track.scrollLeft;
+      let best = 0;
+      slides.forEach((slide, i) => {
+        if (Math.abs(slide.offsetLeft - track.offsetLeft - left) <
+            Math.abs(slides[best].offsetLeft - track.offsetLeft - left)) best = i;
+      });
+      return best;
+    }
+
+    function update() {
+      const max = track.scrollWidth - track.clientWidth;
+      const fits = max <= 2;
+      const atEnd = !fits && track.scrollLeft >= max - 2;
+      const idx = fits ? 0 : atEnd ? slides.length - 1 : currentIndex();
+      prev.disabled = track.scrollLeft <= 2;
+      next.disabled = atEnd;
+      carousel.querySelector('.p-carousel-nav').hidden = fits;
+      count.textContent = `${pad(idx + 1)} / ${pad(slides.length)}`;
+    }
+
+    function go(dir) {
+      const target = slides[Math.min(Math.max(currentIndex() + dir, 0), slides.length - 1)];
+      track.scrollTo({ left: target.offsetLeft - track.offsetLeft, behavior: 'smooth' });
+    }
+
+    prev.addEventListener('click', () => go(-1));
+    next.addEventListener('click', () => go(1));
+    track.addEventListener('keydown', (event) => {
+      if (event.target !== track) return;
+      if (event.key === 'ArrowLeft') { event.preventDefault(); go(-1); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); go(1); }
+    });
+    track.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  });
+
+  document.querySelectorAll('.p-gallery, .p-carousel').forEach((gallery) => {
     const images = [...gallery.querySelectorAll('img')];
     const galleryImages = images.map((img) => ({ src: img.src, alt: img.alt || '' }));
 
